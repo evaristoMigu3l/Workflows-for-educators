@@ -64,6 +64,7 @@ Auto-grading, feedback generation, and report card creation.
 
 | Workflow | Description | Status |
 |---|---|---|
+| [Student Pronunciation Assessment](../Student%20pronunciation%20assessment/) | AI-powered pronunciation grading with Portuguese HTML reports using Gemini Audio | ✅ Available |
 | *Quiz Auto-Grader* | Auto-grade quiz submissions from Google Forms | 🔜 Coming Soon |
 | *AI Feedback Generator* | Generate personalized student feedback using AI | 🔜 Coming Soon |
 

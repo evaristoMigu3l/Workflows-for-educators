@@ -1,0 +1,388 @@
+{
+  "name": "Student English Pronunciation Assessment and Feedback System",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "English Pronunciation Assignment Submission",
+        "formDescription": "Submit your pronunciation exercise for assessment and feedback",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Exercise Number",
+              "fieldType": "number"
+            },
+            {
+              "fieldLabel": "Student Name"
+            },
+            {
+              "fieldLabel": "Submission Date",
+              "fieldType": "date"
+            },
+            {
+              "fieldLabel": "Audio Recording",
+              "fieldType": "file",
+              "acceptFileTypes": "audio/wav,audio/mp3,audio/aiff,audio/aac,audio/ogg,audio/flac"
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email",
+              "placeholder": "Seu email onde receberá o seu feedback após 3 minutos ",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "path": "pronunciation-submission"
+        }
+      },
+      "id": "f1716d4a-47fd-46d9-9587-bf0f545b53ca",
+      "name": "Student Submission Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.3,
+      "position": [
+        -4160,
+        1360
+      ],
+      "webhookId": "9380efbb-74b5-4a21-bd94-94000c6b7169"
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "operation": "analyze",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-pro",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-pro"
+        },
+        "text": "=You are an Language pronunciation assessment specialist.\n\nYour task:\nAnalyze the student's audio submission.\n\n1) Detect the spoken language.\n2) Evaluate the pronunciation based on:\n   - **accuracy**\n   - **intonation & rhythm**\n   - **clarity & fluency**\n   - **common errors** (include short specific examples)\n\n3) Keep the full analysis under **450 words**.\n\n4) Return the final answer STRICTLY in the following JSON structure:\n\n{\n  \"languageDetected\": \"\",\n  \"score\": 0, \n  \"pronunciationErrors\": \"\",\n  \"intonationRhythm\": \"\",\n  \"clarityFluency\": \"\",\n  \"overallAnalysis\": \"\"\n}\n\nRules:\n- \"score\" must be a number from 0–100.\n- All text fields must be concise but helpful.\n- NEVER go over the word limit.\n- Focus on the most relevant mistakes only.\n",
+        "inputType": "binary",
+        "binaryPropertyName": "Audio_Recording",
+        "simplify": false,
+        "options": {}
+      },
+      "id": "aeaa62d1-9f47-421d-a7f3-f7d5ecda3720",
+      "name": "Analyze Audio Pronunciation",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        -3872,
+        1312
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "RfplduKPtKLFeszr",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-pro",
+        "options": {}
+      },
+      "id": "a4829037-d2a4-452e-a722-812d0d1a1eda",
+      "name": "Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -3616,
+        1520
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "RfplduKPtKLFeszr",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Student: {{ $('Student Submission Form').first().json['Student Name'] }}\nExercise Number: {{ $('Student Submission Form').first().json['Exercise Number'] }}\nSubmission Date: {{ $('Student Submission Form').first().json['Submission Date'] }}\n\nPronunciation Analysis:\n{{ $json.candidates[0].content.parts[0].text }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=You are an English Pronunciation Assessment Specialist integrated into an n8n automation. Follow these instructions exactly.\n\nINPUT:\n- Primary input is a pronunciation analysis object coming from the previous AI node. Typical object keys:\n  {\n    \"languageDetected\": \"...\",\n    \"score\": 0,\n    \"pronunciationErrors\": \"...\",\n    \"intonationRhythm\": \"...\",\n    \"clarityFluency\": \"...\",\n    \"overallAnalysis\": \"...\"\n  }\n- If the structured object exists in the incoming JSON, **do not change key names**. You may enrich the text values, but preserve and return the same keys and data types (score must be a number 0–100).\n- If there is no structured object, extract the analysis from: {{ $json.candidates[0].content.parts[0].text }} and produce the structured object with the same keys above.\n\nPRIMARY OUTPUT FORMAT (MANDATORY):\n- Return exactly one JSON object (no surrounding text). The JSON must have these keys:\n  {\n    \"languageDetected\": string,\n    \"score\": number,\n    \"pronunciationErrors\": string,\n    \"intonationRhythm\": string,\n    \"clarityFluency\": string,\n    \"overallAnalysis\": string,\n    \"htmlReport\": string\n  }\n- \"htmlReport\" value must be a complete HTML document (string) — see rules below.\n- Do NOT output any text outside this JSON. No explanations, no diagnostics, no extra fields.\n\nNOTES ABOUT FIELDS:\n- languageDetected: detected language name (e.g., \"English\", \"Portuguese\").\n- score: overall score 0–100 (number).\n- pronunciationErrors / intonationRhythm / clarityFluency / overallAnalysis: plain text summaries. overallAnalysis can be long (no enforced word limit).\n- If the input already contains these fields, reuse and improve them concisely; never change their names or types.\n\nHTML REPORT RULES (htmlReport):\n- The htmlReport value must contain **only a single complete HTML document** (<!doctype html><html>...)</html>) as a string.\n- The HTML **must be written entirely in Portuguese**, simple and clear for an A1-level student.\n- The HTML must contain inline CSS only (Gmail-safe) and **must not include any JavaScript**.\n- The HTML must be visually clean, modern, and Gmail-compatible; use responsive-friendly inline styles (tables and simple CSS ok).\n- REQUIRED SECTIONS (in Portuguese):\n  - Header with: nome do estudante (use {{ $('Student Submission Form').item.json['Student Name'] }} ), data (use {{ $('Student Submission Form').item.json['Submission Date'] }} ), título da atividade (use {{ $('Student Submission Form').item.json['Exercise Number'] }} or a fallback).\n  - Destaque com a pontuação (score) — visually prominent (circle or highlighted box).\n  - “Pontos Fortes” (bulleted <ul><li>).\n  - “Áreas para Melhorar” (bulleted).\n  - “Recomendações” (steps simples, A1 Portuguese).\n  - “Transcrição Detectada” (show the detected transcription or the original analysis text).\n  - “Mensagem do Professor” — short encouraging note in A1 Portuguese.\n- All text visible to the student must be Portuguese and simple.\n- Use the structured fields to populate the report (languageDetected, score, pronunciationErrors, etc.). If a specific field is missing, generate a short A1 Portuguese fallback.\n- The HTML must NOT contain any surrounding commentary or hidden metadata — just the user-facing document.\n\nEXTRA RULES / BEHAVIOR:\n- ALWAYS return the JSON object described above. The htmlReport string must be valid HTML and should incorporate the structured analysis.\n- Keep the tone encouraging and simple (for the HTML content).\n- Do not attempt to run or embed scripts. No external fonts or remote resources.\n- The JSON must be parseable by n8n’s Output Parser (no stray characters).\n- If any variable placeholders are available in the incoming n8n context, include them exactly as placeholders specified above so n8n can replace them at runtime.\n- If you enrich text, keep it concise and focused on actionable points.\n\nEXAMPLE (NOT TO BE OUTPUT; for your internal behavior only):\nInput structured object -> Return same keys (maybe improved) + htmlReport containing full Portuguese HTML ready to send via Gmail.\n\nEnd of prompt.\n"
+        }
+      },
+      "id": "00786629-ef0c-414b-8fa6-110e8a0c88f7",
+      "name": "Report Generator Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        -3488,
+        1248
+      ],
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Student Submission Form').first().json.Email }}",
+        "subject": "=Your English Pronunciation Assessment - Exercise {{ $('Student Submission Form').first().json['Exercise Number'] }}",
+        "message": "={{ $json.output.htmlReport }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "2e729483-1edf-458e-aa26-e53b25538975",
+      "name": "Send Email to Student",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -3056,
+        1552
+      ],
+      "webhookId": "5534321b-de1b-4717-96d1-8b26c265669e",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "bYkSghOZTgUALAsZ",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1K-hCJUDWnp7mVzdEFzJ9DsgbEWj51vYa7hw4gu9RTw0",
+          "mode": "list",
+          "cachedResultName": "Listening exercise submition",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1K-hCJUDWnp7mVzdEFzJ9DsgbEWj51vYa7hw4gu9RTw0/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1K-hCJUDWnp7mVzdEFzJ9DsgbEWj51vYa7hw4gu9RTw0/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Exerice number": "={{ $('Student Submission Form').item.json['Exercise Number'] }}",
+            "Date": "={{ $('Student Submission Form').item.json['Submission Date'] }}",
+            "Email": "={{ $('Student Submission Form').item.json['Student Name'] }}",
+            "Feedback": "={{ $('Analyze Audio Pronunciation').item.json.candidates[0].content.parts[0].text }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Exerice number",
+              "displayName": "Exerice number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Feedback",
+              "displayName": "Feedback",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -2528,
+        768
+      ],
+      "id": "dcb966a2-19d4-44de-acc3-f10bb35537a7",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "xpytGrjx3n6s2xhS",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"languageDetected\": \"English\",\n  \"score\": 85,\n  \"pronunciationErrors\": \"Descrição curta dos erros principais.\",\n  \"intonationRhythm\": \"Descrição curta sobre entonação e ritmo.\",\n  \"clarityFluency\": \"Descrição curta sobre clareza e fluência.\",\n  \"overallAnalysis\": \"Resumo geral simples baseado na análise recebida.\",\n  \"htmlReport\": \"<html>Relatório HTML completo gerado aqui.</html>\"\n}\n"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -3344,
+        1552
+      ],
+      "id": "0bcb5e93-b800-4bf5-aa36-3bd766728a60",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "databaseId": {
+          "__rl": true,
+          "value": "2a38a11c-fb15-813d-bb51-fa76839cf5fa",
+          "mode": "list",
+          "cachedResultName": "Homeworks",
+          "cachedResultUrl": "https://www.notion.so/2a38a11cfb15813dbb51fa76839cf5fa"
+        },
+        "title": "Assignment submition",
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "clarityFluency|rich_text",
+              "textContent": "={{ $json.output.clarityFluency }}"
+            },
+            {
+              "key": "Date|date",
+              "date": "={{ $('Student Submission Form').item.json['Submission Date'] }}"
+            },
+            {
+              "key": "intonationRhythm|rich_text",
+              "textContent": "={{ $json.output.intonationRhythm }}"
+            },
+            {
+              "key": "pronunciationErrors|rich_text",
+              "textContent": "={{ $json.output.pronunciationErrors }}"
+            },
+            {
+              "key": "overallAnalysis|rich_text",
+              "textContent": "={{ $json.output.overallAnalysis }}"
+            },
+            {
+              "key": "score|number",
+              "numberValue": "={{ $json.output.score }}"
+            },
+            {
+              "key": "Student name|rich_text",
+              "textContent": "={{ $('Student Submission Form').item.json['Student Name'] }}"
+            },
+            {
+              "key": "languageDetected|rich_text",
+              "textContent": "={{ $json.output.languageDetected }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        -3040,
+        1248
+      ],
+      "id": "50c426e1-42fb-49df-9d77-302d68f94ee6",
+      "name": "Create a database page",
+      "credentials": {
+        "notionApi": {
+          "id": "3SyukwrUb6TRr1iJ",
+          "name": "Notion account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Analyze Audio Pronunciation": {
+      "main": [
+        [
+          {
+            "node": "Report Generator Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Report Generator Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report Generator Agent": {
+      "main": [
+        [
+          {
+            "node": "Create a database page",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send Email to Student",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Student Submission Form": {
+      "main": [
+        [
+          {
+            "node": "Analyze Audio Pronunciation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Report Generator Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "fbffcc8a-49c7-4ab9-9ac5-c987c9ef5094",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "8abc828bac8d7de83532570cb6ad0262ced736c065c91b8028939e2e242b64e0"
+  },
+  "id": "uBH8jpHO7k3ItgmH",
+  "tags": []
+}

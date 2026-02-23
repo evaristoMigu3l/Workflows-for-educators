@@ -80,7 +80,7 @@ Browse workflows by category to find the right automation for your needs:
 | 🔔 **Notifications & Alerts** | Automated reminders for students, parents, and staff | *Coming soon* |
 | 📧 **Communication** | Email campaigns, parent updates, announcement systems | *Coming soon* |
 | 📅 **Scheduling** | Timetable management, meeting coordination | *Coming soon* |
-| 📝 **Assessment & Grading** | Auto-grading, feedback generation, report cards | *Coming soon* |
+| 📝 **Assessment & Grading** | Auto-grading, feedback generation, report cards | [Student Pronunciation Assessment](./Student%20pronunciation%20assessment/) |
 | 🏫 **Administration** | Enrollment processing, record keeping, compliance | *Coming soon* |
 | 🔗 **Integrations** | Connect Google Classroom, Moodle, LMS platforms | *Coming soon* |
 | 🛒 **E-commerce Solutions** | Sell courses, manage subscriptions, handle payments | *Coming soon* |
