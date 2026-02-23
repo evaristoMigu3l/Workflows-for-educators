@@ -1,0 +1,25 @@
+# Environment variables (may contain credentials)
+.env
+.env.local
+.env.*.local
+
+# OS generated files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Temporary files
+*.tmp
+*.bak
+
+# Node modules (if any scripts are added)
+node_modules/
+
+# Acquired skills (personal notes)
+acquired_skills/

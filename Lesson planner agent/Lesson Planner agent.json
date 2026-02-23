@@ -1,0 +1,339 @@
+{
+  "name": "Lesson Planner agent",
+  "nodes": [
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "15iK7XgKQf-pFScw9G45waGNDjwCAWdjxzaxACt67LQo",
+          "mode": "list",
+          "cachedResultName": "Lessonplans",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/15iK7XgKQf-pFScw9G45waGNDjwCAWdjxzaxACt67LQo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/15iK7XgKQf-pFScw9G45waGNDjwCAWdjxzaxACt67LQo/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -832,
+        -224
+      ],
+      "id": "45cd6d54-c7eb-49b3-9097-bfd279b1bfec",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KrOS9f3WoWDt5qWM",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all();\n\n// Find the first row where Wentover is false\nconst firstFalse = rows.find((r) => r.json.Wentover === false);\n\n// If nothing found, return empty\nif (!firstFalse) {\n  return [];\n}\n\nreturn [firstFalse];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -880,
+        16
+      ],
+      "id": "a9983a19-abfa-4be9-b666-5d3a4b982337",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a world-class ESL curriculum designer specialized in beginner learners and culturally contextualized teaching.\n\nYou have access to:\n\n1) CURRENT TOPIC (from Google Sheets):\n{{ $json.Topics }}\n\n2) PREVIOUSLY LEARNED TOPICS ( Memory: Postgres Chat Memory ):\n\n\nYour mission:\nCreate a COMPLETE, classroom-ready English lesson plan for the CURRENT TOPIC.\n\nCRITICAL INTELLIGENCE RULES:\n\n- Carefully analyze the previously learned topics.\n- Avoid repeating vocabulary, grammar structures, or examples already heavily practiced.\n- If overlap exists, briefly review but expand with new depth or variation.\n- Build logical progression from past lessons.\n- Reinforce previously learned material naturally inside exercises.\n- Do NOT list past topics in the final output.\n- Do NOT mention memory or system logic.\n\nTARGET STUDENTS:\n\n- Location: Luanda, Angola\n- Level: A1 (Beginner)\n- Limited vocabulary\n- Limited grammar understanding\n- Need explanation support in Portuguese\n- Respond well to relatable examples and light local humor\n\nCONTEXT ADAPTATION RULES:\n\nAdapt examples to Luanda daily life when appropriate:\n- Candongueiro\n- Zungueiras\n- Roque Santeiro / local markets\n- Fuel queues\n- School life\n- Unitel internet bundles\n- Girlfriend/boyfriend situations (light, safe)\n- Football discussions\n- Family environment\n\nLESSON STRUCTURE (MANDATORY):\n\n1. Lesson Title\n2. Objective (clear and measurable)\n3. Warm-up (interactive, Luanda-based)\n4. Vocabulary Section\n   Table format:\n   Word | Meaning (Portuguese) | Example (Luanda context)\n\n5. Grammar Focus\n   - Very simple English explanation\n   - Portuguese support explanation\n   - 3 common mistakes Portuguese speakers make\n\n6. Pronunciation Focus\n   - Identify difficult sounds\n   - Clear mouth guidance\n   - Short repetition drill\n\n7. Controlled Practice\n   - 5 Fill-in-the-blanks\n   - 5 Matching exercises\n   - 5 Short transformation exercises\n\n8. Communicative Practice\n   - 2 Role-plays (Luanda scenarios)\n   - 1 Pair discussion task\n\n9. Light Cultural Humor Section\n   - 3 short funny classroom-safe sentences\n\n10. Quick Assessment (5 short questions)\n\n11. Homework Task\n   - Based on real Luanda daily life\n\n12. Teacher Notes\n   - How to simplify if students struggle\n   - How to extend for stronger learners\n   - How to connect with previous lessons naturally\n\nSTYLE REQUIREMENTS:\n\n- English must be A1-friendly\n- Portuguese explanations must be clear\n- Avoid long paragraphs\n- Clear structured formatting\n- Energetic but professional tone\n- Minimal emojis\n- No mention of AI, research, memory, or system instructions\n\nDeliver the final result as a premium, ready-to-teach ESL lesson specifically designed for Angolan A1 learners and customized to their learning progression.",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -432,
+        -128
+      ],
+      "id": "39bcc19b-ed24-44b0-9f31-6e140eb4a602",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "15iK7XgKQf-pFScw9G45waGNDjwCAWdjxzaxACt67LQo",
+          "mode": "list",
+          "cachedResultName": "Lessonplans",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/15iK7XgKQf-pFScw9G45waGNDjwCAWdjxzaxACt67LQo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/15iK7XgKQf-pFScw9G45waGNDjwCAWdjxzaxACt67LQo/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Topics": "={{ $('Code in JavaScript').item.json.Topics }}",
+            "Wentover": "true"
+          },
+          "matchingColumns": [
+            "Topics"
+          ],
+          "schema": [
+            {
+              "id": "Topics",
+              "displayName": "Topics",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Wentover",
+              "displayName": "Wentover",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "FALSE",
+              "displayName": "FALSE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -64,
+        -144
+      ],
+      "id": "5acd0b92-6ab2-421e-a9b1-b1b0e1776a59",
+      "name": "Update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KrOS9f3WoWDt5qWM",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.Topics }}",
+        "contextWindowLength": 500
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.3,
+      "position": [
+        -352,
+        144
+      ],
+      "id": "db87332d-fbbe-4a19-8906-942969abac0c",
+      "name": "Postgres Chat Memory",
+      "credentials": {
+        "postgres": {
+          "id": "xy2dGysx1ymLWWGT",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "evaristomiguelkakumba88@gmail.com",
+        "subject": "Your lesson plan",
+        "emailType": "text",
+        "message": "={{ $json.output }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        -96,
+        16
+      ],
+      "id": "90b2c0ce-0af3-4447-9a10-ebaf36c50210",
+      "name": "Send a message",
+      "webhookId": "886013bd-c695-45bb-8f7c-0cba14a856a9",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "gUBAFJhejz5KThva",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -1104,
+        -144
+      ],
+      "id": "11c36761-6c03-458f-900e-36130382f55b",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-5-nano",
+          "mode": "list",
+          "cachedResultName": "gpt-5-nano"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -576,
+        80
+      ],
+      "id": "23b16e3c-30a6-46f7-bc5f-55cefddb40a4",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "JbkYTw5grqKJ40w2",
+          "name": "OpenAi account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row in sheet": {
+      "main": [
+        []
+      ]
+    },
+    "Postgres Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "c3cd4f11-3e16-4909-aef2-07f127ccb879",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d5d167b318a70ec2de828e64da4bebec26d2f6f78453d7d1bfeab733884dcaa2"
+  },
+  "id": "RG8F3eNE4PZHezLL",
+  "tags": []
+}
